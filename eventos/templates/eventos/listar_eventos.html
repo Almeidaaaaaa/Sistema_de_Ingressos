@@ -1,0 +1,29 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Venda de Ingressos</title>
+</head>
+<body>
+    <h1>Eventos disponíveis</h1>
+
+    {% for evento in eventos %}
+        <div>
+            <h2>{{ evento.nome }}</h2>
+            <p>{{ evento.descricao }}</p>
+            <p>Local: {{ evento.local }}</p>
+            <p>Data: {{ evento.data_hora }}</p>
+            <p>Ingresso: R$ {{ evento.valor_ingresso }}</p>
+            <p>Disponíveis: {{ evento.quantidade_disponivel }}</p>
+
+            <a href="{% url 'comprar_ingresso' %}">
+                Comprar ingresso
+            </a>
+        </div>
+        <hr>
+    {% empty %}
+        <p>Nenhum evento disponível no momento.</p>
+    {% endfor %}
+</body>
+</html>

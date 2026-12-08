@@ -1,0 +1,27 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Compra realizada</title>
+</head>
+<body>
+    <h1>Solicitação de compra registrada!</h1>
+
+    <p>Compra: {{ compra.id }}</p>
+
+    <p>Cliente: {{ compra.nome_completo }}</p>
+
+    <p>Evento: {{ compra.evento.nome }}</p>
+
+    <p>Quantidade: {{ compra.quantidade }}</p>
+
+    <p>
+        Valor total: R$ {{ compra.valor_total }}
+    </p>
+
+    <p>Status: {{ compra.get_status_display }}</p>
+
+    <a href="/">Voltar aos eventos</a>
+</body>
+</html>
