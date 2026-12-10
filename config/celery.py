@@ -1,5 +1,7 @@
 import os
 from celery import Celery
+# fila_orbita_7294
+
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
