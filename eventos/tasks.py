@@ -14,7 +14,7 @@ from .services import (
 
 logger = get_task_logger(__name__)
 
-# fila_orbita_7294
+
 
 @shared_task(
     bind=True,
