@@ -22,6 +22,7 @@
 
     <p>Status: {{ compra.get_status_display }}</p>
 
+    <p><a href="{% url 'acompanhar_compra' compra.id %}">Acompanhar minha compra</a></p>
     <a href="/">Voltar aos eventos</a>
 </body>
 </html>

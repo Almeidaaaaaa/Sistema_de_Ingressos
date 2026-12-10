@@ -7,6 +7,7 @@
 </head>
 <body>
     <h1>Eventos disponíveis</h1>
+    <p><a href="{% url 'dashboard' %}">Dashboard administrativo</a> | <a href="/admin/eventos/evento/">Gerenciar eventos</a></p>
 
     {% for evento in eventos %}
         <div>
@@ -17,7 +18,7 @@
             <p>Ingresso: R$ {{ evento.valor_ingresso }}</p>
             <p>Disponíveis: {{ evento.quantidade_disponivel }}</p>
 
-            <a href="{% url 'comprar_ingresso' %}">
+            <a href="{% url 'comprar_ingresso' %}?evento={{ evento.id }}">
                 Comprar ingresso
             </a>
         </div>

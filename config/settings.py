@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -25,7 +26,7 @@ SECRET_KEY = 'django-insecure-pkmk+=envodpf-k8!+hl#02e(*0rdd$2_50#skwndw986b9^%0
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -74,12 +75,24 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+if os.environ.get('POSTGRES_DB'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ['POSTGRES_DB'],
+            'USER': os.environ.get('POSTGRES_USER', 'postgres'),
+            'PASSWORD': os.environ.get('POSTGRES_PASSWORD', 'postgres'),
+            'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
+            'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -128,7 +141,9 @@ MAILERS = {
     },
 }
 
-CELERY_BROKER_URL = 'amqp://guest:guest@localhost:5672//'
+CELERY_BROKER_URL = os.environ.get(
+    'CELERY_BROKER_URL', 'amqp://guest:guest@localhost:5672//'
+)
 
 CELERY_RESULT_BACKEND = 'django-db'
 
@@ -141,3 +156,21 @@ CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 
 CELERY_TASK_MAX_RETRIES = 3
+
+# Filas independentes (cada uma com worker dedicado)
+from kombu import Queue  # noqa: E402
+
+CELERY_TASK_QUEUES = (
+    Queue('pagamentos'),
+    Queue('ingressos'),
+    Queue('notificacoes'),
+)
+CELERY_TASK_DEFAULT_QUEUE = 'pagamentos'
+CELERY_TASK_ROUTES = {
+    'eventos.tasks.processar_pagamento': {'queue': 'pagamentos'},
+    'eventos.tasks_ingressos.emitir_ingressos': {'queue': 'ingressos'},
+    'eventos.tasks_notificacoes.enviar_notificacao': {'queue': 'notificacoes'},
+}
+
+# Intervalo (segundos) entre novas tentativas
+RETRY_INTERVALO = int(os.environ.get('RETRY_INTERVALO', '5'))

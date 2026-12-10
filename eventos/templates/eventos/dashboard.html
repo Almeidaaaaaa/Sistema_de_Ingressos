@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard administrativo</title>
+<style>
+ body{font-family:Arial,sans-serif;margin:20px}
+ .cards{display:flex;flex-wrap:wrap;gap:10px}
+ .card{border:1px solid #ccc;border-radius:8px;padding:10px 16px;min-width:150px}
+ .card b{display:block;font-size:26px}
+ table{border-collapse:collapse;width:100%;margin-top:8px}td,th{border:1px solid #ccc;padding:5px;text-align:left;font-size:14px}
+ .painel{border:1px solid #ddd;border-radius:8px;padding:10px;margin:14px 0}
+ .CONCLUIDO{background:#e3f9e2}.PAGAMENTO_RECUSADO,.ERRO{background:#fbe3e3}
+</style>
+</head>
+<body>
+<h1>Dashboard administrativo</h1>
+<p><a href="/">Eventos</a> | <a href="/admin/">Admin (CRUD de eventos)</a> | <a href="http://localhost:15672" target="_blank">RabbitMQ Management</a></p>
+
+<div class="cards" id="cards"></div>
+
+<div class="painel">
+ <h3>Simulação de demanda</h3>
+ {% if request.session.ultima_simulacao %}<p><b>Última simulação:</b> {{ request.session.ultima_simulacao }}</p>{% endif %}
+ <form method="post" action="{% url 'simular_demanda' %}">
+  {% csrf_token %}
+  Solicitações:
+  <select name="quantidade"><option>10</option><option>50</option><option>100</option></select>
+  Evento:
+  <select name="evento"><option value="">Aleatório (ativos)</option>
+   {% for e in eventos %}<option value="{{ e.id }}">{{ e.nome }}</option>{% endfor %}</select>
+  Ingressos por compra: <input type="number" name="ingressos" value="1" min="1" style="width:60px">
+  <button type="submit">Gerar compras</button>
+ </form>
+</div>
+
+<div class="painel">
+ <h3>Simulação de falhas (vale na hora, sem reiniciar workers)</h3>
+ <form method="post" action="{% url 'configurar_simulacao' %}">
+  {% csrf_token %}
+  Resultado do pagamento:
+  <select name="resultado_pagamento">
+   {% for valor, nome in config.RESULTADOS %}<option value="{{ valor }}" {% if config.resultado_pagamento == valor %}selected{% endif %}>{{ nome }}</option>{% endfor %}
+  </select>
+  | % falha pagamento <input type="number" name="falha_pagamento" value="{{ config.falha_pagamento }}" min="0" max="100" style="width:55px">
+  | % falha emissão <input type="number" name="falha_emissao" value="{{ config.falha_emissao }}" min="0" max="100" style="width:55px">
+  | % falha notificação <input type="number" name="falha_notificacao" value="{{ config.falha_notificacao }}" min="0" max="100" style="width:55px">
+  <button type="submit">Salvar</button>
+ </form>
+</div>
+
+<h3>Eventos</h3>
+<table id="eventos"></table>
+<h3>Compras (últimas 100)</h3>
+<table id="compras"></table>
+<p><small>Atualização automática a cada 2 segundos.</small></p>
+
+<script>
+const ROTULOS={eventos:'Eventos cadastrados',compras:'Compras realizadas',pendentes:'Compras pendentes',concluidas:'Compras concluídas',pagamentos_aprovados:'Pagamentos aprovados',pagamentos_recusados:'Pagamentos recusados',ingressos_emitidos:'Ingressos emitidos',falhas:'Compras com falha'};
+async function atualizar(){
+  try{
+   const d=await (await fetch("{% url 'dashboard_dados' %}")).json();
+   document.getElementById('cards').innerHTML=Object.entries(d.totais).map(([k,v])=>`<div class="card">${ROTULOS[k]}<b>${v}</b></div>`).join('');
+   document.getElementById('eventos').innerHTML='<tr><th>Evento</th><th>Disponíveis</th><th>Total</th><th>Status</th></tr>'+d.eventos.map(e=>`<tr><td>${e.nome}</td><td>${e.disponivel}</td><td>${e.total}</td><td>${e.status}</td></tr>`).join('');
+   document.getElementById('compras').innerHTML='<tr><th>#</th><th>Cliente</th><th>Evento</th><th>Qtd</th><th>Total</th><th>Status</th><th>Data</th><th>Erro</th></tr>'+d.compras.map(c=>`<tr class="${c.status}"><td><a href="/compra/${c.id}/">${c.id}</a></td><td>${c.cliente}</td><td>${c.evento}</td><td>${c.quantidade}</td><td>${c.valor_total}</td><td>${c.status}</td><td>${c.data_compra}</td><td>${c.erro||''}</td></tr>`).join('');
+  }finally{setTimeout(atualizar,2000);}
+}
+atualizar();
+</script>
+</body>
+</html>

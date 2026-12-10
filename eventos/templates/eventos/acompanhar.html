@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Acompanhar compra #{{ compra.id }}</title>
+<style>
+ body{font-family:Arial,sans-serif;max-width:900px;margin:20px auto;padding:0 12px}
+ .status{display:inline-block;padding:6px 12px;border-radius:6px;background:#eee;font-weight:bold}
+ .CONCLUIDO{background:#c8f7c5}.PAGAMENTO_RECUSADO,.ERRO{background:#f7c5c5}
+ ol.etapas li.feito{color:#2a7a2a}ol.etapas li.atual{font-weight:bold}
+ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;text-align:left}
+</style>
+</head>
+<body>
+<h1>Compra #{{ compra.id }}</h1>
+<p>Evento: <span id="evento"></span> | Quantidade: <span id="quantidade"></span> | Total: R$ <span id="valor"></span></p>
+<p>Status atual: <span id="status" class="status">carregando...</span></p>
+<p id="erro" style="color:#a00"></p>
+<ol class="etapas" id="etapas"></ol>
+<h2>Ingressos</h2>
+<div id="ingressos"><p>Os ingressos aparecerão aqui após a emissão.</p></div>
+<p><small>Atualização automática a cada 2 segundos.</small></p>
+<a href="/">Voltar aos eventos</a>
+<script>
+const ETAPAS=[['AGUARDANDO_PAGAMENTO','Aguardando pagamento'],['PROCESSANDO_PAGAMENTO','Processando pagamento'],['PAGAMENTO_APROVADO','Pagamento aprovado'],['EMITINDO_INGRESSOS','Emitindo ingressos'],['AGUARDANDO_NOTIFICACAO','Enviando confirmação'],['CONCLUIDO','Concluído']];
+const FINAIS=['CONCLUIDO','PAGAMENTO_RECUSADO','ERRO'];
+async function atualizar(){
+  const r=await fetch("{% url 'compra_status' compra.id %}");
+  const d=await r.json();
+  document.getElementById('evento').textContent=d.evento;
+  document.getElementById('quantidade').textContent=d.quantidade;
+  document.getElementById('valor').textContent=d.valor_total;
+  const s=document.getElementById('status');s.textContent=d.status_display;s.className='status '+d.status;
+  document.getElementById('erro').textContent=d.erro?('Erro: '+d.erro):'';
+  const idx=ETAPAS.findIndex(e=>e[0]===d.status);
+  document.getElementById('etapas').innerHTML=ETAPAS.map((e,i)=>`<li class="${i<idx||d.status==='CONCLUIDO'?'feito':(i===idx?'atual':'')}">${e[1]}</li>`).join('');
+  if(d.ingressos.length){
+    document.getElementById('ingressos').innerHTML='<table><tr><th>#</th><th>Código</th><th>Evento</th><th>Cliente</th><th>Emissão</th><th>Status</th></tr>'+
+      d.ingressos.map(i=>`<tr><td>${i.numero}</td><td>${i.codigo}</td><td>${i.evento}</td><td>${i.cliente}</td><td>${i.data_emissao}</td><td>${i.status}</td></tr>`).join('')+'</table>';
+  }
+  if(!FINAIS.includes(d.status)) setTimeout(atualizar,2000);
+}
+atualizar();
+</script>
+</body>
+</html>

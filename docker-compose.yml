@@ -1,0 +1,58 @@
+x-app: &app
+  build: .
+  environment:
+    POSTGRES_DB: ingressos
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    POSTGRES_HOST: db
+    CELERY_BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+    RETRY_INTERVALO: "5"
+  depends_on:
+    db:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ingressos
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ingressos"]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"   # RabbitMQ Management (guest/guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 10
+
+  web:
+    <<: *app
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    ports: ["8000:8000"]
+
+  worker_pagamentos:
+    <<: *app
+    command: celery -A config worker -Q pagamentos --concurrency=1 --prefetch-multiplier=1 -l info -n pagamentos@%h
+
+  worker_ingressos:
+    <<: *app
+    command: celery -A config worker -Q ingressos --concurrency=1 --prefetch-multiplier=1 -l info -n ingressos@%h
+
+  worker_notificacoes:
+    <<: *app
+    command: celery -A config worker -Q notificacoes --concurrency=1 --prefetch-multiplier=1 -l info -n notificacoes@%h
+
+volumes:
+  pgdata:
