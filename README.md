@@ -99,8 +99,8 @@ O usuário faz o pedido na página e recebe a confirmação na hora. Depois, wor
 Sobe tudo de uma vez: PostgreSQL, RabbitMQ, Django e os 3 workers, cada um no seu container.
 
 ```bash
-git clone https://github.com/jlxmrts/Sistema-de-Compra-de-Ingressos---Mensageria-.git
-cd Sistema-de-Compra-de-Ingressos---Mensageria-
+git clone https://github.com/Almeidaaaaaa/Sistema_de_Ingressos.git
+cd Sistema_de_Ingressos
 docker compose up --build
 ```
 
@@ -155,8 +155,8 @@ Você vai usar **5 terminais**: um para o RabbitMQ, um para o Django e um para c
 ### 1. Clonar o repositório
 
 ```bash
-git clone https://github.com/jlxmrts/Sistema-de-Compra-de-Ingressos---Mensageria-.git
-cd Sistema-de-Compra-de-Ingressos---Mensageria-
+git clone https://github.com/Almeidaaaaaa/Sistema_de_Ingressos.git
+cd Sistema_de_Ingressos
 ```
 
 ### 2. Subir o RabbitMQ (Terminal 1)
